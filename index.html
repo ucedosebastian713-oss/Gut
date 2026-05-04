@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SISTEMA SEBASTIÁN UCEDO IA - V12 FINAL</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg: #0b0f19; --card: #161d2f; --text: #e2e8f0; --accent: #22d3ee;
+            --green: #4ade80; --yellow: #facc15; --red: #f87171;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--bg); color: var(--text); margin: 0; padding: 10px; display: flex; justify-content: center; }
+        .app-container { width: 100%; max-width: 420px; background: var(--card); border-radius: 25px; padding: 15px; border: 1px solid #1e293b; box-shadow: 0 10px 40px #000; overflow: hidden; }
+        h1 { color: var(--accent); font-size: 0.9rem; text-align: center; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
+        
+        textarea { width: 100%; height: 50px; background: #0f172a; border: 1px solid #334155; border-radius: 12px; color: #fff; padding: 8px; margin-bottom: 8px; font-size: 0.7rem; resize: none; outline: none; }
+        .btn-load { background: var(--accent); border: none; padding: 14px; border-radius: 12px; color: #000; font-weight: 900; width: 100%; cursor: pointer; text-transform: uppercase; font-size: 0.8rem; margin-bottom: 12px; }
+
+        .selectors { display: flex; gap: 8px; margin-bottom: 15px; display: none; }
+        select { flex: 1; background: #1e293b; color: white; border: 1px solid var(--accent); padding: 10px; border-radius: 10px; font-weight: bold; font-size: 0.75rem; outline: none; }
+
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .item { background: rgba(15, 23, 42, 0.4); padding: 10px 2px; border-radius: 15px; border: 1px solid #1e293b; text-align: center; position: relative; }
+        .item small { font-size: 0.55rem; color: #94a3b8; font-weight: 800; display: block; margin-bottom: 5px; }
+        
+        .circle { position: relative; width: 50px; height: 50px; margin: 0 auto; }
+        svg { transform: rotate(-90deg); width: 50px; height: 50px; }
+        circle { fill: none; stroke-width: 5; stroke-linecap: round; }
+        .p-val { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 0.7rem; font-weight: 900; }
+
+        .full { grid-column: span 3; background: #0f172a; padding: 12px; border-radius: 15px; text-align: left; }
+        .scores { margin: 0; padding: 0; list-style: none; }
+        .scores li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #1e293b; font-size: 0.75rem; }
+        .scores li b { color: var(--accent); }
+
+        #ia-txt { font-size: 0.75rem; line-height: 1.4; color: #cbd5e1; }
+        .sug-final { margin-top: 10px; padding: 12px; background: rgba(34, 211, 238, 0.1); color: var(--accent); border-radius: 10px; border: 1px dashed var(--accent); text-align: center; font-weight: 900; font-size: 0.85rem; }
+
+        .actions { display: flex; gap: 8px; margin-top: 15px; }
+        .btn-sec { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: transparent; color: #94a3b8; font-size: 0.7rem; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="main-app">
+    <h1>SISTEMA SEBASTIÁN UCEDO IA</h1>
+    
+    <textarea id="tL" placeholder="Pega Tabla LOCAL completa"></textarea>
+    <textarea id="tV" placeholder="Pega Tabla VISITANTE completa"></textarea>
+    
+    <button class="btn-load" onclick="analizarLigas()">1. CARGAR DATOS DE LIGA</button>
+
+    <div class="selectors" id="ui-selects">
+        <select id="selL" onchange="run()"></select>
+        <select id="selV" onchange="run()"></select>
+    </div>
+
+    <div class="grid">
+        <div class="item"><small>LOCAL</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-l" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-l">0%</div></div></div>
+        <div class="item"><small>EMPATE</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-e" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-e">0%</div></div></div>
+        <div class="item"><small>VISITA</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-v" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-v">0%</div></div></div>
+        
+        <div class="item"><small>OVER 1.5</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-o15" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-o15">0%</div></div></div>
+        <div class="item"><small>UNDER 1.5</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-u15" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-u15">0%</div></div></div>
+        <div class="item"><small>BTTS SÍ</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-bs" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-bs">0%</div></div></div>
+
+        <div class="item"><small>OVER 2.5</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-o25" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-o25">0%</div></div></div>
+        <div class="item"><small>UNDER 2.5</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-u25" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-u25">0%</div></div></div>
+        <div class="item"><small>BTTS NO</small><div class="circle"><svg><circle stroke="#0f172a" cx="25" cy="25" r="22"></circle><circle id="c-bn" cx="25" cy="25" r="22" style="stroke-dasharray:138; stroke-dashoffset:138; transition:1s;"></circle></svg><div class="p-val" id="v-bn">0%</div></div></div>
+
+        <div class="full"><small style="color:var(--accent)">TOP 5 MARCADORES (MAYOR A MENOR)</small><ul class="scores" id="list-m"></ul></div>
+        <div class="full" id="ia-box"><b>PREVIEW IA DETALLADO:</b><div id="ia-txt">Esperando datos...</div><div id="ia-sug" class="sug-final" style="display:none"></div></div>
+    </div>
+
+    <div class="actions">
+        <button class="btn-sec" onclick="screenshot()">SCREENSHOT</button>
+        <button class="btn-sec" onclick="reset()" style="color:var(--red)">LIMPIAR</button>
+    </div>
+</div>
+
+<script>
+    let dbL = {}, dbV = {}, ligaAvgGfL = 0, ligaAvgGcL = 0, ligaAvgGfV = 0, ligaAvgGcV = 0;
+
+    function analizarLigas() {
+        const rawL = document.getElementById('tL').value;
+        const rawV = document.getElementById('tV').value;
+        if(!rawL || !rawV) return alert("Pega las tablas primero");
+
+        const dataL = parse(rawL); 
+        const dataV = parse(rawV);
+
+        dbL = dataL.teams; ligaAvgGfL = dataL.avgGf; ligaAvgGcL = dataL.avgGc;
+        dbV = dataV.teams; ligaAvgGfV = dataV.avgGf; ligaAvgGcV = dataV.avgGc;
+
+        const sL = document.getElementById('selL'); const sV = document.getElementById('selV');
+        sL.innerHTML = ""; sV.innerHTML = "";
+        Object.keys(dbL).sort().forEach(n => sL.innerHTML += `<option value="${n}">${n}</option>`);
+        Object.keys(dbV).sort().forEach(n => sV.innerHTML += `<option value="${n}">${n}</option>`);
+        
+        document.getElementById('ui-selects').style.display = "flex";
+        run();
+    }
+
+    function parse(txt) {
+        let teams = {}, totalGf = 0, totalGc = 0, totalPj = 0;
+        txt.split('\n').forEach(line => {
+            let c = line.split(/\t| {2,}/);
+            if(c.length > 7) {
+                let n = c[1].trim(), pj = parseInt(c[2]), gf = parseInt(c[5]), gc = parseInt(c[6]);
+                if(!isNaN(pj) && pj > 0) {
+                    // PASO 1: Promedio individual por equipo
+                    teams[n] = { avgGf: gf/pj, avgGc: gc/pj };
+                    totalGf += gf; totalGc += gc; totalPj += pj;
+                }
+            }
+        });
+        return { teams, avgGf: totalGf/totalPj, avgGc: totalGc/totalPj };
+    }
+
+    function run() {
+        const local = dbL[document.getElementById('selL').value];
+        const visita = dbV[document.getElementById('selV').value];
+
+        // PASO 2: Fuerza (Promedio Equipo / Promedio Liga)
+        let fAtqL = local.avgGf / ligaAvgGfL;
+        let fDefL = local.avgGc / ligaAvgGcL;
+        let fAtqV = visita.avgGf / ligaAvgGfV;
+        let fDefV = visita.avgGc / ligaAvgGcV;
+
+        // PASO 3: Cruce Final (Expectativa Lambda)
+        let xL = fAtqL * fDefV * ligaAvgGfL;
+        let xV = fAtqV * fDefL * ligaAvgGfV;
+
+        // Poisson
+        let pL=0, pE=0, pV=0, o15=0, o25=0, bs=0, m=[];
+        for(let i=0; i<10; i++){
+            for(let j=0; j<10; j++){
+                let p = (Math.exp(-xL) * Math.pow(xL,i) / fact(i)) * (Math.exp(-xV) * Math.pow(xV,j) / fact(j));
+                if(i > j) pL += p; else if(i === j) pE += p; else pV += p;
+                if(i+j > 1.5) o15 += p; if(i+j > 2.5) o25 += p; if(i>0 && j>0) bs += p;
+                m.push({s: `${i}-${j}`, prob: p});
+            }
+        }
+        actualizarUI(pL, pE, pV, o15, o25, bs, m, xL, xV);
+    }
+
+    function actualizarUI(l, e, v, o15, o25, bs, m, xL, xV) {
+        set('l', l); set('e', e); set('v', v);
+        set('o15', o15); set('u15', 1-o15); set('o25', o25); set('u25', 1-o25);
+        set('bs', bs); set('bn', 1-bs);
+
+        // TOP 5 ORDENADO
+        m.sort((a,b) => b.prob - a.prob);
+        const list = document.getElementById('list-m'); list.innerHTML = "";
+        m.slice(0,5).forEach(x => {
+            list.innerHTML += `<li><span>Marcador Exacto ${x.s}</span><b>${(x.prob*100).toFixed(1)}%</b></li>`;
+        });
+
+        // IA AVANZADA NO REPETITIVA
+        let preview = `Estudio de Fuerzas: Local λ ${xL.toFixed(2)} vs Visita λ ${xV.toFixed(2)}. `;
+        if(l > 0.6) preview += "Dominio posicional local con alta eficacia. ";
+        else if(v > 0.6) preview += "El equipo visitante llega con superioridad táctica clara. ";
+        else preview += "Cruce equilibrado con tendencia al bloqueo en medio campo. ";
+        
+        if(bs > 0.6) preview += "Las defensas presentan grietas; el escenario de Ambos Marcan es muy probable.";
+        
+        document.getElementById('ia-txt').innerText = preview;
+        const sug = document.getElementById('ia-sug'); sug.style.display = "block";
+        
+        // Sugerencia Inteligente
+        if(l > 0.55 && o15 > 0.7) sug.innerText = "Sugerencia: Gana Local + Over 1.5";
+        else if(v > 0.55 && o15 > 0.7) sug.innerText = "Sugerencia: Gana Visita + Over 1.5";
+        else if(bs > 0.65 && o25 > 0.55) sug.innerText = "Sugerencia: Ambos Marcan / Over 2.5";
+        else if(e > 0.32) sug.innerText = "Sugerencia: Empate o Local (Baja expectativa)";
+        else sug.innerText = "Sugerencia: Hándicap Asiático 0.0 (DNB)";
+    }
+
+    function set(id, val) {
+        let p = Math.round(val * 100);
+        document.getElementById('v-' + id).innerText = p + "%";
+        let c = document.getElementById('c-' + id);
+        c.style.strokeDashoffset = 138 - (138 * (p / 100));
+        c.style.stroke = p >= 60 ? "var(--green)" : p >= 35 ? "var(--yellow)" : "var(--red)";
+    }
+
+    function fact(n) { let r=1; for(let i=2; i<=n; i++) r*=i; return r; }
+    function reset() { location.reload(); }
+    function screenshot() { 
+        html2canvas(document.getElementById('main-app'), {backgroundColor:'#0b0f19'}).then(can => {
+            let a = document.createElement('a'); a.download='Analisis-Sebas-IA.png'; a.href=can.toDataURL(); a.click();
+        });
+    }
+</script>
+</body>
+</html>
